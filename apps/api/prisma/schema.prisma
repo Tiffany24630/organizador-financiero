@@ -1,0 +1,17 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+
+enum Role { OWNER ADMIN MEMBER }
+enum MovementType { INCOME EXPENSE }
+enum Recurrence { ONCE DAILY WEEKLY BIWEEKLY MONTHLY YEARLY }
+enum ReminderUnit { MINUTES HOURS DAYS WEEKS }
+
+model User { id String @id @default(cuid()) email String @unique name String passwordHash String avatarUrl String? theme String @default("light") backgroundUrl String? createdAt DateTime @default(now()) ownedSpaces Space[] memberships Membership[] createdTransactions Transaction[] reminders Reminder[] }
+model Space { id String @id @default(cuid()) name String ownerId String createdAt DateTime @default(now()) owner User @relation(fields: [ownerId], references: [id]) memberships Membership[] invitations Invitation[] transactions Transaction[] plans PlannedMovement[] imports ImportBatch[] }
+model Membership { id String @id @default(cuid()) userId String spaceId String role Role @default(MEMBER) createdAt DateTime @default(now()) user User @relation(fields: [userId], references: [id], onDelete: Cascade) space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade) @@unique([userId, spaceId]) }
+model Invitation { id String @id @default(cuid()) email String spaceId String role Role @default(MEMBER) token String @unique expiresAt DateTime acceptedAt DateTime? space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade) }
+model Transaction { id String @id @default(cuid()) spaceId String userId String type MovementType title String description String? amount Decimal @db.Decimal(12,2) occurredAt DateTime category String? plannedId String? createdAt DateTime @default(now()) space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade) user User @relation(fields: [userId], references: [id]) planned PlannedMovement? @@index([spaceId, occurredAt]) }
+model PlannedMovement { id String @id @default(cuid()) spaceId String title String description String? amount Decimal @db.Decimal(12,2) type MovementType startDate DateTime recurrence Recurrence recurrenceDay Int? endDate DateTime? isActive Boolean @default(true) reminderMinutes Int[] @default([]) createdById String space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade) transactions Transaction[] reminders Reminder[] }
+model Reminder { id String @id @default(cuid()) userId String plannedId String unit ReminderUnit amount Int channel String @default("PUSH") sentAt DateTime? user User @relation(fields: [userId], references: [id], onDelete: Cascade) planned PlannedMovement @relation(fields: [plannedId], references: [id], onDelete: Cascade) }
+model ImportBatch { id String @id @default(cuid()) spaceId String fileName String fileType String rows Int importedRows Int status String createdAt DateTime @default(now()) space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade) }
+model AuditLog { id String @id @default(cuid()) spaceId String userId String action String entity String entityId String? metadata Json? createdAt DateTime @default(now()) @@index([spaceId, createdAt]) }
