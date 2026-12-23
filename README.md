@@ -17,6 +17,24 @@ copy apps/api/.env.example apps/api/.env
 npm run dev
 ```
 
+## Ejecución con Docker
+
+Requiere Docker Desktop y Docker Compose:
+
+```bash
+docker compose up --build
+```
+
+La aplicación quedará disponible en `http://localhost:3000`, el API en `http://localhost:4000` y PostgreSQL en `localhost:5432`. Para detener los servicios:
+
+```bash
+docker compose down
+```
+
+Para borrar también los datos locales de PostgreSQL, usa `docker compose down -v`.
+
+En producción no se debe usar el servicio `db` del compose: Render debe recibir `DATABASE_URL` apuntando a Neon. El contenedor API ejecuta `prisma db push` al iniciar para que esta primera versión pueda crear el esquema automáticamente; cuando se cree la primera migración versionada se recomienda cambiar el comando a `prisma migrate deploy`.
+
 Variables mínimas del API:
 
 ```env
