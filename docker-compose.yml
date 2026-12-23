@@ -1,0 +1,52 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: organizador-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: organizador
+      POSTGRES_USER: organizador
+      POSTGRES_PASSWORD: organizador_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - organizador-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U organizador -d organizador"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: organizador-api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://organizador:organizador_dev@db:5432/organizador?schema=public
+      JWT_SECRET: local-development-secret-change-me
+      WEB_ORIGIN: http://localhost:3000
+      PORT: 4000
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "4000:4000"
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+    container_name: organizador-web
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+      PORT: 3000
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+
+volumes:
+  organizador-postgres:
