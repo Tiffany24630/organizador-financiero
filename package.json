@@ -1,0 +1,12 @@
+{
+  "name": "organizador-financiero",
+  "private": true,
+  "scripts": {
+    "dev": "npm run dev --workspace apps/web",
+    "build": "npm run build --workspace apps/web && npm run build --workspace apps/api",
+    "dev:api": "npm run dev --workspace apps/api",
+    "prisma:generate": "npm run prisma:generate --workspace apps/api",
+    "prisma:deploy": "npm run prisma:deploy --workspace apps/api"
+  },
+  "workspaces": ["apps/web", "apps/api"]
+}
